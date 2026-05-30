@@ -27,7 +27,6 @@ export function getPlatformColor(platform: string): string {
   switch (platform) {
     case 'polymarket': return '#3b82f6'  // blue
     case 'kalshi': return '#a855f7'      // purple
-    case 'opinion': return '#eab308'     // yellow
     default: return '#6b7280'
   }
 }
@@ -36,7 +35,6 @@ export function getPlatformName(platform: string): string {
   switch (platform) {
     case 'polymarket': return 'Polymarket'
     case 'kalshi': return 'Kalshi'
-    case 'opinion': return 'Opinion'
     default: return platform
   }
 }

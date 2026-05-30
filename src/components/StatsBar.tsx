@@ -12,7 +12,6 @@ interface StatsBarProps {
 export default function StatsBar({ markets, correlations, newsCount, alertCount }: StatsBarProps) {
   const polyCount = markets.filter(m => m.platform === 'polymarket').length
   const kalshiCount = markets.filter(m => m.platform === 'kalshi').length
-  const opinionCount = markets.filter(m => m.platform === 'opinion').length
   const avgCorrelation = correlations.length > 0
     ? correlations.reduce((s, c) => s + c.correlationScore, 0) / correlations.length
     : 0
@@ -22,7 +21,7 @@ export default function StatsBar({ markets, correlations, newsCount, alertCount 
       icon: Activity,
       label: 'Markets',
       value: markets.length,
-      detail: `${polyCount} Poly · ${kalshiCount} Kalshi · ${opinionCount} Opinion`,
+      detail: `${polyCount} Poly · ${kalshiCount} Kalshi`,
       color: 'text-aurora-teal',
     },
     {

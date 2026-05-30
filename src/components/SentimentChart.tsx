@@ -3,7 +3,6 @@ import { useMemo } from 'react'
 import type { CorrelationResult } from '@/lib/types'
 import {
   ResponsiveContainer,
-  ScatterChart,
   Scatter,
   XAxis,
   YAxis,
@@ -23,7 +22,6 @@ interface SentimentChartProps {
 const PLATFORM_COLORS: Record<string, string> = {
   polymarket: '#3b82f6',
   kalshi: '#a855f7',
-  opinion: '#eab308',
 }
 
 function computeTrendLine(data: Array<{ sentiment: number; probDelta: number }>) {

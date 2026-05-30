@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-
-const GAMMA_API = 'https://gamma-api.polymarket.com'
-const DATA_API = 'https://data-api.polymarket.com'
-const CLOB_API = 'https://clob.polymarket.com'
+import { POLYMARKET_API_ENDPOINTS } from '@/lib/types'
 
 const GAMMA_ENDPOINTS = ['events', 'markets', 'tags']
 const CLOB_ENDPOINTS = ['book', 'midpoint', 'price', 'spread', 'prices-history']
@@ -27,9 +24,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid endpoint' }, { status: 400 })
   }
 
-  let baseUrl = GAMMA_API
-  if (isClob) baseUrl = CLOB_API
-  else if (isData) baseUrl = DATA_API
+  let baseUrl: string = POLYMARKET_API_ENDPOINTS.gamma
+  if (isClob) baseUrl = POLYMARKET_API_ENDPOINTS.clob
+  else if (isData) baseUrl = POLYMARKET_API_ENDPOINTS.data
 
   const params = new URLSearchParams()
   searchParams.forEach((value, key) => {

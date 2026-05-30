@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useMarkets } from '@/hooks/useMarkets'
 import { analyzeSentiment } from '@/lib/sentiment'
 import { computeCorrelations, exportToCSV } from '@/lib/correlation'
-import type { Alert, ThresholdConfig, Platform, CorrelationResult } from '@/lib/types'
+import type { Alert, ThresholdConfig, Platform } from '@/lib/types'
 import AuroraBackground from '@/components/AuroraBackground'
 import StatsBar from '@/components/StatsBar'
 import MarketCard from '@/components/MarketCard'
@@ -21,7 +21,6 @@ const TABS: { value: TabValue; label: string }[] = [
   { value: 'all', label: 'All Platforms' },
   { value: 'polymarket', label: 'Polymarket' },
   { value: 'kalshi', label: 'Kalshi' },
-  { value: 'opinion', label: 'Opinion' },
 ]
 
 const DEFAULT_THRESHOLD: ThresholdConfig = {
@@ -29,7 +28,7 @@ const DEFAULT_THRESHOLD: ThresholdConfig = {
   probDeltaThreshold: 3,
   correlationThreshold: 0.3,
   enableNotifications: false,
-  enabledPlatforms: ['polymarket', 'kalshi', 'opinion'],
+  enabledPlatforms: ['polymarket', 'kalshi'],
   probRangeMin: 0.30,
   probRangeMax: 0.60,
 }
@@ -40,8 +39,26 @@ const STORAGE_KEY_ALERTS = 'kyros-alerts'
 export default function Home() {
   const { markets, news, errors, loading, lastUpdated, snapshots, refresh } = useMarkets()
   const [activeTab, setActiveTab] = useState<TabValue>('all')
-  const [alerts, setAlerts] = useState<Alert[]>([])
-  const [threshold, setThreshold] = useState<ThresholdConfig>(DEFAULT_THRESHOLD)
+  const [alerts, setAlerts] = useState<Alert[]>(() => {
+    if (typeof window === 'undefined') return []
+    try {
+      const savedAlerts = localStorage.getItem(STORAGE_KEY_ALERTS)
+      if (!savedAlerts) return []
+      const parsed = JSON.parse(savedAlerts)
+      return Array.isArray(parsed) ? parsed.slice(0, 100) : []
+    } catch {
+      return []
+    }
+  })
+  const [threshold, setThreshold] = useState<ThresholdConfig>(() => {
+    if (typeof window === 'undefined') return DEFAULT_THRESHOLD
+    try {
+      const savedThreshold = localStorage.getItem(STORAGE_KEY_THRESHOLD)
+      return savedThreshold ? { ...DEFAULT_THRESHOLD, ...JSON.parse(savedThreshold) } : DEFAULT_THRESHOLD
+    } catch {
+      return DEFAULT_THRESHOLD
+    }
+  })
   const [showConfig, setShowConfig] = useState(false)
   const [notificationsEnabled, setNotificationsEnabled] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -71,22 +88,6 @@ export default function Home() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [])
-
-  // Hydrate from localStorage
-  useEffect(() => {
-    try {
-      const savedThreshold = localStorage.getItem(STORAGE_KEY_THRESHOLD)
-      if (savedThreshold) {
-        const parsed = JSON.parse(savedThreshold)
-        setThreshold({ ...DEFAULT_THRESHOLD, ...parsed })
-      }
-      const savedAlerts = localStorage.getItem(STORAGE_KEY_ALERTS)
-      if (savedAlerts) {
-        const parsed = JSON.parse(savedAlerts)
-        if (Array.isArray(parsed)) setAlerts(parsed.slice(0, 100))
-      }
-    } catch { /* ignore corrupt localStorage */ }
   }, [])
 
   // Persist threshold to localStorage
@@ -185,7 +186,9 @@ export default function Home() {
     }
 
     if (newAlerts.length > 0) {
-      setAlerts(prev => [...newAlerts, ...prev].slice(0, 100))
+      const updateId = setTimeout(() => {
+        setAlerts(prev => [...newAlerts, ...prev].slice(0, 100))
+      }, 0)
 
       if (notificationsEnabled && typeof window !== 'undefined' && 'Notification' in window) {
         for (const alert of newAlerts.slice(0, 3)) {
@@ -196,6 +199,7 @@ export default function Home() {
           } catch { /* notifications may be blocked */ }
         }
       }
+      return () => clearTimeout(updateId)
     }
   }, [correlations, threshold, notificationsEnabled]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -235,7 +239,6 @@ export default function Home() {
       all: inRange.length,
       polymarket: inRange.filter(m => m.platform === 'polymarket').length,
       kalshi: inRange.filter(m => m.platform === 'kalshi').length,
-      opinion: inRange.filter(m => m.platform === 'opinion').length,
     }
   }, [markets, threshold.probRangeMin, threshold.probRangeMax])
 
@@ -470,7 +473,7 @@ export default function Home() {
         <footer className="mt-8 pt-4 border-t border-border-subtle text-center">
           <p className="text-xs text-text-muted">
             Kyros — Open-source sentiment research tool. Not financial advice.
-            Data from Polymarket, Kalshi, and Opinion public APIs.
+            Data from Polymarket pUSD and Kalshi public APIs.
           </p>
         </footer>
       </div>

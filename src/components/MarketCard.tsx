@@ -52,10 +52,16 @@ export default function MarketCard({ market, sentiment, correlationScore }: Mark
 
   useEffect(() => {
     if (prevProb.current !== market.probability) {
-      setFlashClass(market.probability > prevProb.current ? 'price-flash-up' : 'price-flash-down')
+      const nextFlashClass = market.probability > prevProb.current ? 'price-flash-up' : 'price-flash-down'
       prevProb.current = market.probability
-      const timer = setTimeout(() => setFlashClass(''), 600)
-      return () => clearTimeout(timer)
+      const startTimer = setTimeout(() => {
+        setFlashClass(nextFlashClass)
+      }, 0)
+      const clearTimer = setTimeout(() => setFlashClass(''), 600)
+      return () => {
+        clearTimeout(startTimer)
+        clearTimeout(clearTimer)
+      }
     }
   }, [market.probability])
 
@@ -67,6 +73,9 @@ export default function MarketCard({ market, sentiment, correlationScore }: Mark
             <span className={`${platformClass} px-2 py-0.5 rounded-full text-xs font-medium`}>
               {getPlatformName(market.platform)}
             </span>
+            {market.collateralCurrency && (
+              <span className="text-xs text-text-muted">{market.collateralCurrency}</span>
+            )}
             {market.category !== 'General' && (
               <span className="text-xs text-text-muted">{market.category}</span>
             )}

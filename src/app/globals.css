@@ -18,7 +18,6 @@
   --aurora-yellow: #eab308;
   --platform-poly: #3b82f6;
   --platform-kalshi: #a855f7;
-  --platform-opinion: #eab308;
   --sentiment-positive: #22c55e;
   --sentiment-negative: #ef4444;
   --sentiment-neutral: #6b7280;
@@ -44,7 +43,6 @@
   --color-aurora-yellow: var(--aurora-yellow);
   --color-platform-poly: var(--platform-poly);
   --color-platform-kalshi: var(--platform-kalshi);
-  --color-platform-opinion: var(--platform-opinion);
 }
 
 * {
@@ -200,11 +198,6 @@ body {
   color: #c084fc;
   border: 1px solid rgba(168, 85, 247, 0.3);
 }
-.badge-opinion {
-  background: rgba(234, 179, 8, 0.15);
-  color: #facc15;
-  border: 1px solid rgba(234, 179, 8, 0.3);
-}
 
 /* ===== TAB SYSTEM ===== */
 .tab-btn {
@@ -247,10 +240,6 @@ body {
 .tab-btn[data-platform="kalshi"][data-active="true"] {
   border-color: var(--platform-kalshi);
   box-shadow: 0 0 12px rgba(168, 85, 247, 0.15);
-}
-.tab-btn[data-platform="opinion"][data-active="true"] {
-  border-color: var(--platform-opinion);
-  box-shadow: 0 0 12px rgba(234, 179, 8, 0.15);
 }
 
 /* ===== SENTIMENT GAUGE ===== */

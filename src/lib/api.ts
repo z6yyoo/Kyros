@@ -1,4 +1,5 @@
-import type { Market, NewsItem } from './types'
+import type { Market, NewsItem, PolymarketEvent } from './types'
+import { POLYMARKET_COLLATERAL_CURRENCY } from './types'
 
 // ============ POLYMARKET ============
 export async function fetchPolymarketMarkets(): Promise<Market[]> {
@@ -6,7 +7,7 @@ export async function fetchPolymarketMarkets(): Promise<Market[]> {
     '/api/polymarket?endpoint=events&active=true&closed=false&order=volume24hr&ascending=false&limit=50'
   )
   if (!res.ok) throw new Error('Failed to fetch Polymarket events')
-  const events = await res.json()
+  const events: PolymarketEvent[] = await res.json()
 
   const markets: Market[] = []
   for (const event of events) {
@@ -24,12 +25,13 @@ export async function fetchPolymarketMarkets(): Promise<Market[]> {
 
       markets.push({
         id: m.id || m.conditionId || String(Math.random()),
-        title: m.question || m.groupItemTitle || event.title,
+        title: m.question || m.groupItemTitle || event.title || 'Untitled Polymarket market',
         probability: prob,
         volume: Number(m.volumeNum || m.volume || 0),
         volume24h: Number(event.volume_24hr || m.volume_24hr || 0),
         liquidity: Number(m.liquidityNum || m.liquidity || 0),
         platform: 'polymarket',
+        collateralCurrency: POLYMARKET_COLLATERAL_CURRENCY,
         category: event.tags?.[0]?.label || 'General',
         imageUrl: event.image || m.image,
         url: `https://polymarket.com/event/${event.slug}`,
@@ -108,92 +110,16 @@ export async function fetchKalshiMarkets(): Promise<Market[]> {
   return markets
 }
 
-// ============ OPINION ============
-async function fetchOpinionPage(page: number): Promise<Market[]> {
-  const res = await fetch(
-    `/api/opinion?endpoint=topic&sortBy=5&chainId=56&limit=30&page=${page}&status=2&isShow=1`
-  )
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}))
-    if (data.geoblock) throw new Error('Opinion API geo-restricted')
-    throw new Error('Failed to fetch Opinion markets')
-  }
-  const data = await res.json()
-  if (data.errno !== 0 || !data.result?.list) return []
-
-  const markets: Market[] = []
-  for (const topic of data.result.list) {
-    const labelName = Array.isArray(topic.labelName) ? topic.labelName[0] : (topic.labelName || 'General')
-
-    if (topic.childList && topic.childList.length > 0) {
-      for (const child of topic.childList.slice(0, 3)) {
-        const prob = Number(child.yesBuyPrice || 0)
-        if (prob < 0.05 || prob > 0.95) continue
-        markets.push({
-          id: String(child.topicId || child.conditionId || child.createTime || Math.random()),
-          title: child.title || topic.title,
-          probability: prob,
-          volume: Number(child.turnover || child.volume || topic.volume || 0),
-          volume24h: Number(child.volume24h || topic.volume24h || 0),
-          liquidity: Number(child.liquidity || 0),
-          platform: 'opinion',
-          category: labelName,
-          imageUrl: topic.thumbnailUrl || topic.icon || child.icon,
-          url: `https://opinion.trade/market/${topic.slug || topic.topicId}`,
-          active: true,
-        })
-      }
-    } else {
-      const prob = Number(topic.yesBuyPrice || 0)
-      if (prob < 0.05 || prob > 0.95) continue
-      markets.push({
-        id: String(topic.topicId || topic.conditionId || topic.createTime || Math.random()),
-        title: topic.title,
-        probability: prob,
-        volume: Number(topic.totalPrice || topic.volume || 0),
-        volume24h: Number(topic.volume24h || 0),
-        liquidity: Number(topic.liquidity || 0),
-        platform: 'opinion',
-        category: labelName,
-        imageUrl: topic.thumbnailUrl || topic.icon,
-        url: `https://opinion.trade/market/${topic.slug || topic.topicId}`,
-        active: true,
-      })
-    }
-  }
-  return markets
-}
-
-export async function fetchOpinionMarkets(): Promise<Market[]> {
-  // Fetch pages 1-5 to find enough markets in 30-60% range
-  const results = await Promise.allSettled([
-    fetchOpinionPage(1),
-    fetchOpinionPage(2),
-    fetchOpinionPage(3),
-    fetchOpinionPage(4),
-    fetchOpinionPage(5),
-  ])
-
-  const allMarkets: Market[] = []
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      allMarkets.push(...result.value)
-    }
-  }
-  return allMarkets
-}
-
 // ============ ALL PLATFORMS ============
 export async function fetchAllMarkets(): Promise<{ markets: Market[]; errors: string[] }> {
   const errors: string[] = []
   const results = await Promise.allSettled([
     fetchPolymarketMarkets(),
     fetchKalshiMarkets(),
-    fetchOpinionMarkets(),
   ])
 
   const markets: Market[] = []
-  const names = ['Polymarket', 'Kalshi', 'Opinion']
+  const names = ['Polymarket', 'Kalshi']
 
   results.forEach((result, i) => {
     if (result.status === 'fulfilled') {

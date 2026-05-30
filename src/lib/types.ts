@@ -1,4 +1,4 @@
-export type Platform = 'polymarket' | 'kalshi' | 'opinion'
+export type Platform = 'polymarket' | 'kalshi'
 
 export interface Market {
   id: string
@@ -8,6 +8,7 @@ export interface Market {
   volume24h: number
   liquidity: number
   platform: Platform
+  collateralCurrency?: 'pUSD' | 'USD'
   category: string
   imageUrl?: string
   url: string
@@ -74,3 +75,54 @@ export interface PriceSnapshot {
   price: number
   timestamp: number
 }
+
+export interface PolymarketTag {
+  label: string
+}
+
+export interface PolymarketEvent {
+  title?: string
+  slug?: string
+  image?: string
+  endDate?: string
+  volume_24hr?: string | number
+  volume24hr?: string | number
+  tags?: PolymarketTag[]
+  markets?: PolymarketRawMarket[]
+}
+
+export interface PolymarketRawMarket extends Record<string, unknown> {
+  id?: string
+  conditionId?: string
+  question?: string
+  groupItemTitle?: string
+  outcomePrices?: string
+  bestBid?: number
+  bestAsk?: number
+  volume?: string | number
+  volumeNum?: string | number
+  volume_24hr?: string | number
+  liquidity?: string | number
+  liquidityNum?: string | number
+  active?: boolean
+  closed?: boolean
+  image?: string
+  endDate?: string
+}
+
+export const POLYMARKET_API_ENDPOINTS = {
+  gamma: 'https://gamma-api.polymarket.com',
+  data: 'https://data-api.polymarket.com',
+  clob: 'https://clob.polymarket.com',
+} as const
+
+export const POLYMARKET_COLLATERAL_CURRENCY = 'pUSD'
+
+export const REAL_TRADING_ENABLED = false
+
+export const POLYMARKET_TRADING_CONFIG = {
+  enabled: REAL_TRADING_ENABLED,
+  mode: 'disabled-read-only-viewer',
+  collateralCurrency: POLYMARKET_COLLATERAL_CURRENCY,
+  clobEndpoint: POLYMARKET_API_ENDPOINTS.clob,
+} as const
